@@ -270,6 +270,22 @@ main{padding-bottom:120px}
 .tools h4 span{font-family:Inter;font-weight:400;color:var(--r-mut);font-size:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{background:#fff;border-radius:99px;padding:4px 10px;font-size:9.4px;color:#2b3837}
+.pg .tools{flex:none}
+.pg.fit1 .tools{padding:10px 14px;margin-top:10px}
+.pg.fit1 .tools h4{font-size:10.5px;margin-bottom:6px}
+.pg.fit1 .tools h4 span{font-size:9px}
+.pg.fit1 .tools .chips{gap:4px}
+.pg.fit1 .tools .chips span{padding:2px 8px;font-size:8.6px}
+.pg.fit2 .marcos{gap:10px;margin-top:10px}
+.pg.fit2 .marco{padding:11px 14px}
+.pg.fit2 .marco li{font-size:9.7px;line-height:1.38}
+.pg.fit2 .marco .pv{padding-top:7px;margin-top:7px}
+.pg.fit3 .marco li{font-size:9.1px;line-height:1.34}
+.pg.fit3 .marco ul{gap:3px}
+.pg.fit3 .marco h4{font-size:12.2px;margin:2px 0 6px}
+.pg.fit3 .prog{padding:14px 18px}
+.pg.fit4 .marco li{font-size:8.6px}
+.pg.fit4 .tools .chips span{font-size:8px;padding:2px 7px}
 /* página 3 */
 .g2{display:grid;grid-template-columns:1.05fr 1fr;gap:14px;margin-top:12px}
 .card{background:var(--r-card);border:1px solid var(--r-line);border-radius:16px;padding:16px 18px}
@@ -1098,7 +1114,17 @@ Responda SOMENTE com um JSON válido neste formato:
     return p1 + p2 + p3 + p4;
   }
 
-  return {guessGen, buildCtx, prompt, fallback, render, checklist, facts, parseStage, stageList, first, guessFem, idiomaLabel, esc, pct};
+  // ajusta páginas que passariam do A4: primeiro compacta "Estruturas", depois aperta levemente os marcos
+  function fit(root) {
+    for (const pg of root.querySelectorAll('.pg')) {
+      pg.classList.remove('fit1', 'fit2', 'fit3', 'fit4');
+      for (const lv of ['fit1', 'fit2', 'fit3', 'fit4']) {
+        if (pg.scrollHeight <= pg.clientHeight + 1) break;
+        pg.classList.add(lv);
+      }
+    }
+  }
+  return {fit, guessGen, buildCtx, prompt, fallback, render, checklist, facts, parseStage, stageList, first, guessFem, idiomaLabel, esc, pct};
 })();
 if (typeof module !== 'undefined') module.exports = REP;
 </script>
@@ -1558,6 +1584,8 @@ if (typeof module !== 'undefined') module.exports = REP;
     const html = R.render(ctxNow(), S.ed.T, LOGO, {preview: true});
     const w = host.clientWidth || 600; const sc = Math.min(1, w / 794);
     host.innerHTML = `<div style="height:${Math.ceil((1123 * 4 + 72) * sc)}px"><div class="prev-scale rp" style="width:794px;transform:scale(${sc})">${html}</div></div>`;
+    R.fit(host);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (host.isConnected) R.fit(host); }).catch(() => {});
   }
   const schedulePreview = () => { clearTimeout(prevTimer); prevTimer = setTimeout(renderPreview, 250); };
 
@@ -1602,6 +1630,7 @@ if (typeof module !== 'undefined') module.exports = REP;
     try {
       off.innerHTML = `<div class="rp">${R.render(ctxNow(), S.ed.T, LOGO)}</div>`;
       try { await document.fonts.ready; } catch {}
+      R.fit(off);
       const pages = [...off.querySelectorAll('.pg')];
       const pdf = new jspdf.jsPDF({unit: 'px', format: [794, 1123], orientation: 'portrait', hotfixes: ['px_scaling'], compress: true});
       for (let i = 0; i < pages.length; i++) {
@@ -1623,10 +1652,15 @@ if (typeof module !== 'undefined') module.exports = REP;
     if (reqStatus().some(x => !x.ok)) { toast('Preencha os campos obrigatórios do consultor antes de baixar.'); return; }
     if (!S.downloads) { toast('Download indisponível nesta visualização.', 4000); return; }
     const css = document.getElementById('report-css').textContent;
+    const off = $('#offscreen');
+    off.innerHTML = `<div class="rp">${R.render(ctxNow(), S.ed.T, LOGO)}</div>`;
+    try { await document.fonts.ready; } catch {}
+    R.fit(off);
+    const pagesHtml = off.querySelector('.rp').innerHTML; off.innerHTML = '';
     const doc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(fileBase())}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital@1&family=Sora:wght@600;700&display=swap"><style>${css}
 @page{size:A4;margin:0}body{margin:0;background:#d9d6cf}.rp{display:flex;flex-direction:column;align-items:center;padding:24px 0}.pg{box-shadow:0 2px 12px rgba(0,0,0,.12)}
 @media print{body{background:none}.rp{padding:0}.pg{box-shadow:none;margin:0!important;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dica{display:none}}
-.dica{font:13px Inter,sans-serif;text-align:center;padding:12px;background:#154843;color:#fff}</style></head><body><div class="dica">Para salvar em PDF: Ctrl+P (ou Cmd+P) → Salvar como PDF · Margens: nenhuma · Gráficos de plano de fundo: ativado</div><div class="rp">${R.render(ctxNow(), S.ed.T, LOGO)}</div></body></html>`;
+.dica{font:13px Inter,sans-serif;text-align:center;padding:12px;background:#154843;color:#fff}</style></head><body><div class="dica">Para salvar em PDF: Ctrl+P (ou Cmd+P) → Salvar como PDF · Margens: nenhuma · Gráficos de plano de fundo: ativado</div><div class="rp">${pagesHtml}</div></body></html>`;
     try { await salvar(true); await S.downloads.save({filename: fileBase() + '.html', data: doc}); toast('HTML baixado.'); }
     catch (e) { if (e && e.code === 'declined') toast('Download cancelado.'); else toast('Não foi possível baixar agora.'); }
   }
